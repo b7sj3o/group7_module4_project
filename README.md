@@ -1,0 +1,1 @@
+project name: news_parser

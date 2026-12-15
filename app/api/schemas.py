@@ -1,0 +1,66 @@
+from datetime import datetime
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.models import SourceType
+
+
+class SourceCreate(BaseModel):
+    type: SourceType
+    name: str = Field(min_length=1, max_length=100)
+    url: str = Field(
+        min_length=1, max_length=500, examples=["https://ain.ua/feed/", "@durov"]
+    )
+    enabled: bool = True
+
+
+class SourceUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    url: str | None = Field(default=None, min_length=1, max_length=500)
+    enabled: bool | None = None
+
+
+class SourceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    type: SourceType
+    name: str
+    url: str
+    enabled: bool
+    created_at: datetime
+    
+    
+class KeywordIn(BaseModel):
+    word: str = Field(min_length=2, max_length=100)
+
+    @field_validator("word")
+    @classmethod
+    def normalize(cls, value: str) -> str:
+        return value.strip().lower()
+
+
+class KeywordOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    word: str
+    
+    
+
+class NewsOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    source_id: int
+    title: str
+    url: str | None
+    summary: str
+    published_at: datetime
+
+
+class CollectResult(BaseModel):
+    source: str
+    found: int
+    new: int
+    error: str | None = None
