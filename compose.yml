@@ -15,6 +15,16 @@ services:
     ports:
       - "6379:6379"
 
+  # api:
+  #   build:
+  #     context: ./app
+  #     dockerfile: Dockerfile
+  #   ports:
+  #     - "8000:8000"
+  #   depends_on:
+  #     - postgres
+  #   env_file: .env
+
 
 volumes:
   pgdata:

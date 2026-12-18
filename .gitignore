@@ -227,3 +227,4 @@ __marimo__/
 # lesson-publisher: секрети, оточення й дані програми не публікуються
 images/*
 logs/*
+*.session

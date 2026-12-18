@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Query
 from sqlalchemy import select
 
-from app.api.schemas import CollectResult, NewsOut
+from app.api.schemas import NewsOut, TaskStarted
 from app.db import SessionDep
 from app.models import NewsItem
-from app.news_parser.collector import collect_all
+from app.tasks import collect_all
 
 router = APIRouter(prefix="/api/news", tags=["news"])
 
@@ -27,6 +27,6 @@ async def list_news(
     return await session.scalars(query)
 
 
-@router.post("/collect", response_model=list[CollectResult])
-async def collect_news(session: SessionDep):
-    return await collect_all(session)
+@router.post("/collect", response_model=TaskStarted, status_code=202)
+async def collect_news():
+    return TaskStarted(task_id=collect_all.delay().id)

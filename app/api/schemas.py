@@ -52,7 +52,7 @@ class NewsOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    source_id: int
+    source_id: int|None
     title: str
     url: str | None
     summary: str
@@ -63,4 +63,15 @@ class CollectResult(BaseModel):
     source: str
     found: int
     new: int
+    error: str | None = None
+    
+    
+class TaskStarted(BaseModel):
+    task_id: str
+
+
+class TaskOut(BaseModel):
+    task_id: str
+    status: str
+    result: dict | None = None
     error: str | None = None

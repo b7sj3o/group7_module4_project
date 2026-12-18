@@ -14,7 +14,7 @@ class ParsedNews:
     url: str | None
     summary: str
     published_at: datetime
-    raw_text: str | None = None
+    raw_text: str
     
 
 def _published(entry) -> datetime:
@@ -40,7 +40,7 @@ async def parse_rss(url: str, limit: int = 20) -> list[ParsedNews]:
     
     return [
         ParsedNews(
-        title=clean_html(entry.get("title"))[:100],
+        title=clean_html(entry.get("title"))[:300],
         url=entry.get("link"),
         summary=clean_html(entry.get("summary", ""))[:2000],
         raw_text=entry.get("title"),

@@ -27,7 +27,9 @@ class Source(Base):
         DateTime(timezone=True), server_default=func.now()
     )
     
-    news: Mapped[list["NewsItem"]] = relationship(back_populates="source")
+    news: Mapped[list["NewsItem"]] = relationship(
+        back_populates="source", passive_deletes=True
+    )
     
     
 class Keyword(Base):
@@ -43,7 +45,7 @@ class NewsItem(Base):
         
     id: Mapped[int] = mapped_column(primary_key=True)
     # TODO: language
-    title: Mapped[str] = mapped_column(String(100))
+    title: Mapped[str] = mapped_column(String(300))
     url: Mapped[str | None] = mapped_column(String(1000), unique=True)
     summary: Mapped[str] = mapped_column(Text, default="")
     raw_text: Mapped[str] = mapped_column(Text)
@@ -56,5 +58,5 @@ class NewsItem(Base):
         DateTime(timezone=True), server_default=func.now()
     )
     
-    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id", ondelete="SET NULL"), index=True)
-    source: Mapped[Source] = relationship(back_populates="news")
+    source_id: Mapped[int|None] = mapped_column(ForeignKey("sources.id", ondelete="SET NULL"), index=True)
+    source: Mapped[Source|None] = relationship(back_populates="news")
