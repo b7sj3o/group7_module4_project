@@ -44,8 +44,8 @@ class NewsItem(Base):
     __tablename__ = "news_items"
         
     id: Mapped[int] = mapped_column(primary_key=True)
-    # TODO: language
     title: Mapped[str] = mapped_column(String(300))
+    language: Mapped[str|None] = mapped_column(String(20))
     url: Mapped[str | None] = mapped_column(String(1000), unique=True)
     summary: Mapped[str] = mapped_column(Text, default="")
     raw_text: Mapped[str] = mapped_column(Text)
@@ -58,5 +58,30 @@ class NewsItem(Base):
         DateTime(timezone=True), server_default=func.now()
     )
     
+    is_relevant: Mapped[bool] = mapped_column(default=True, server_default="true")
+    
     source_id: Mapped[int|None] = mapped_column(ForeignKey("sources.id", ondelete="SET NULL"), index=True)
     source: Mapped[Source|None] = relationship(back_populates="news")
+    
+    
+class PostStatus(StrEnum):
+    new = "new"
+    published = "published"
+    failed = "failed"
+
+    
+class Post(Base):
+    __tablename__ = "posts"
+    
+    id: Mapped[int] = mapped_column(primary_key=True)
+    news_id: Mapped[int] = mapped_column(ForeignKey("news_items.id", ondelete="CASCADE"), unique=True)
+    generated_text: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[PostStatus] = mapped_column(
+        Enum(PostStatus, native_enum=False), default=PostStatus.new, index=True
+    )
+    tg_message_id: Mapped[int | None]
+    published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    news: Mapped[NewsItem] = relationship(lazy="joined")

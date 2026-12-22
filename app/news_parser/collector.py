@@ -1,12 +1,14 @@
 import logging
 
 import httpx
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from telethon.errors import RPCError
 
 from app.api.schemas import CollectResult
-from app.models import NewsItem, Source, SourceType
+from app.models import Keyword, NewsItem, Source, SourceType
+from app.news_parser.filters import matches_keywords
 from app.news_parser.sites import ParsedNews, parse_rss
 from app.news_parser.telegram import parse_channel
 from app.utils import content_hash
@@ -21,9 +23,10 @@ PARSERS = {
 
 async def save_news(
     session: AsyncSession, source: Source, items: list[ParsedNews]
-) -> int:
+) -> list[NewsItem]:
     if not items:
-        return 0
+        return []
+    words = (await session.scalars(select(Keyword.word))).all()
     rows = [
         {
             "source_id": source.id,
@@ -33,15 +36,16 @@ async def save_news(
             "raw_text": item.raw_text,
             "published_at": item.published_at,
             "content_hash": content_hash(item.title),
+            "is_relevant": matches_keywords(f"{item.title} {item.summary}", words)
         }
         for item in items
     ]
     query = (
-        insert(NewsItem).values(rows).on_conflict_do_nothing().returning(NewsItem.id)
+        insert(NewsItem).values(rows).on_conflict_do_nothing().returning(NewsItem)
     )
-    new_ids = (await session.scalars(query)).all()
+    news = (await session.scalars(query)).all()
     await session.commit()
-    return len(new_ids)
+    return news
 
 
 
@@ -51,6 +55,11 @@ async def collect_source(session: AsyncSession, source: Source) -> CollectResult
     except (httpx.HTTPError, ValueError, RPCError, OSError) as exc:
         logger.warning("%s: %r", source.name, exc)
         return CollectResult(source=source.name, found=0, new=0, error=repr(exc))
-    new = await save_news(session, source, items)
-    logger.info("%s: знайдено %s, нових %s", source.name, len(items), new)
-    return CollectResult(source=source.name, found=len(items), new=new)
+    news = await save_news(session, source, items)
+    logger.info("%s: знайдено %s, нових %s", source.name, len(items), len(news))
+    return CollectResult(
+        source=source.name,
+        found=len(items),
+        new=len(news),
+        relevant_ids=[item.id for item in news if item.is_relevant]
+    )

@@ -13,6 +13,7 @@ router = APIRouter(prefix="/api/news", tags=["news"])
 async def list_news(
     session: SessionDep,
     source_id: int | None = None,
+    is_relevant: bool | None = None,
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
 ):
@@ -24,6 +25,8 @@ async def list_news(
     )
     if source_id is not None:
         query = query.where(NewsItem.source_id == source_id)
+    if is_relevant is not None:
+        query = query.where(NewsItem.is_relevant == is_relevant) 
     return await session.scalars(query)
 
 

@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models import SourceType
+from app.models import PostStatus, SourceType
 
 
 class SourceCreate(BaseModel):
@@ -46,7 +46,6 @@ class KeywordOut(BaseModel):
     id: int
     word: str
     
-    
 
 class NewsOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -56,6 +55,8 @@ class NewsOut(BaseModel):
     title: str
     url: str | None
     summary: str
+    is_relevant: bool
+    language: str|None = None
     published_at: datetime
 
 
@@ -64,6 +65,7 @@ class CollectResult(BaseModel):
     found: int
     new: int
     error: str | None = None
+    relevant_ids: list[int] = []
     
     
 class TaskStarted(BaseModel):
@@ -75,3 +77,20 @@ class TaskOut(BaseModel):
     status: str
     result: dict | None = None
     error: str | None = None
+    
+
+class GenerateIn(BaseModel):
+    text: str = Field(min_length=10, max_length=10_000)
+    
+    
+class PostOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    news_id: int
+    generated_text: str
+    status: PostStatus
+    tg_message_id: int | None
+    published_at: datetime | None
+    created_at: datetime
+    news: NewsOut

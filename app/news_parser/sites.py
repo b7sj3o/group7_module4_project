@@ -43,7 +43,7 @@ async def parse_rss(url: str, limit: int = 20) -> list[ParsedNews]:
         title=clean_html(entry.get("title"))[:300],
         url=entry.get("link"),
         summary=clean_html(entry.get("summary", ""))[:2000],
-        raw_text=entry.get("title"),
+        raw_text=entry.get("summary"),
         published_at=_published(entry)
     ) for entry in feed.entries[:limit] if entry.get("title") ]
     
