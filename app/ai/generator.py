@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ai.client import ask_ai
 from app.config import settings
 from app.models import NewsItem, Post, PostStatus
+from app.error_log import log_error
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +44,7 @@ async def generate_post(session: AsyncSession, news_id: int) -> Post | None:
 
 async def mark_failed(session: AsyncSession, news_id: int, error: str) -> None:
     logger.warning("Новина %s: %s", news_id, error)
+    await log_error(session, "generate", f"Новина {news_id}: {error}")
     post = await _get_post(session, news_id)
     if post is None:
         post = Post(news_id=news_id)

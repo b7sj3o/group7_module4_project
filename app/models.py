@@ -85,3 +85,14 @@ class Post(Base):
         DateTime(timezone=True), server_default=func.now()
     )
     news: Mapped[NewsItem] = relationship(lazy="joined")
+    
+    
+class ErrorLog(Base):
+    __tablename__ = "error_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    stage: Mapped[str] = mapped_column(String(20))  # collect | generate | publish
+    message: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )

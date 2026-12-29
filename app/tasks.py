@@ -9,6 +9,7 @@ from app.db import WorkerSession
 from app.config import settings
 from app.models import Source, SourceType
 from app.news_parser import collector
+from app.telegram import publisher
 
 
 async def _collect_source(source_id: int) -> dict | None:
@@ -66,3 +67,41 @@ def generate_post(self, news_id: int) -> dict:
         if isinstance(exc, AIUnavailable) and retries < self.max_retries:
             raise self.retry(exc=exc, countdown=settings.ai_retry_delay * 2**retries)
         return asyncio.run(_generation_failed(news_id, str(exc)))
+    
+    
+async def _publish_next() -> dict:
+    async with WorkerSession() as session:
+        for _ in range(3):
+            news_id = await publisher.next_news_id(session)
+            
+            if news_id is None:
+                return {"result": "no fresh news"}
+            
+            try:
+                post = await ai_generate_post(session, news_id)
+            except AIUnavailable as exc:  # спробуємо на наступному запуску Beat
+                return {"news_id": news_id, "result": f"ai unavailable: {exc}"}
+            except AIError as exc:
+                await mark_failed(session, news_id, str(exc))
+                continue
+            
+            if post is None:
+                continue
+            
+            return {"post_id": post.id, "result": await publisher.publish_post(session, post.id)}
+        return {"result": "no relevant news after 3 tries"}
+    
+    
+@celery_app.task
+def publish_next() -> dict:
+    return asyncio.run(_publish_next())
+
+
+async def _publish_post(post_id: int) -> dict:
+    async with WorkerSession() as session:
+        return {"post_id": post_id, "result": await publisher.publish_post(session, post_id)}
+
+
+@celery_app.task
+def publish_post(post_id: int) -> dict:
+    return asyncio.run(_publish_post(post_id))

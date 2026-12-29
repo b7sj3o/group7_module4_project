@@ -94,3 +94,21 @@ class PostOut(BaseModel):
     published_at: datetime | None
     created_at: datetime
     news: NewsOut
+    
+    
+class PostUpdate(BaseModel):
+    generated_text: str = Field(min_length=1, max_length=4000)
+    
+    
+class ErrorLogOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    stage: str
+    message: str
+    created_at: datetime
+    
+    
+class LoginIn(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1, max_length=200)

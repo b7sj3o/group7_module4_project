@@ -1,18 +1,17 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 
-from app.api import sources, keywords, news, tasks, generate, posts
+from app.api import secured_route_modules, open_route_modules 
+from app.auth import get_current_admin
 
 
 app = FastAPI()
 
-app.include_router(sources.router)
-app.include_router(keywords.router)
-app.include_router(news.router)
-app.include_router(tasks.router)
-app.include_router(generate.router)
-app.include_router(posts.router)
+for module in open_route_modules:
+    app.include_router(module.router)
+    
+for module in secured_route_modules:
+    app.include_router(module.router, dependencies=[Depends(get_current_admin)])
 
 @app.get("/api/health")
 async def health():
     return {"status": "ok"}
-

@@ -12,6 +12,7 @@ from app.news_parser.filters import matches_keywords
 from app.news_parser.sites import ParsedNews, parse_rss
 from app.news_parser.telegram import parse_channel
 from app.utils import content_hash
+from app.error_log import log_error
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +55,7 @@ async def collect_source(session: AsyncSession, source: Source) -> CollectResult
         items = await PARSERS[source.type](source.url)
     except (httpx.HTTPError, ValueError, RPCError, OSError) as exc:
         logger.warning("%s: %r", source.name, exc)
+        await log_error(session, "collect", f"{source.name}, {exc!r}")
         return CollectResult(source=source.name, found=0, new=0, error=repr(exc))
     news = await save_news(session, source, items)
     logger.info("%s: знайдено %s, нових %s", source.name, len(items), len(news))
